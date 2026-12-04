@@ -9,7 +9,7 @@ require (
 	github.com/aws/smithy-go v1.22.1
 	github.com/ethereum/go-ethereum v1.15.11
 	github.com/holiman/uint256 v1.3.2
-	github.com/klauspost/compress v1.17.11
+	github.com/klauspost/compress v1.18.7
 	github.com/segmentio/kafka-go v0.4.47
 	go.etcd.io/etcd/client/v3 v3.5.10
 )
