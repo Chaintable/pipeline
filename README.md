@@ -16,7 +16,7 @@ A blockchain data processing pipeline for extracting, tracing, and processing Et
 
 ### Prerequisites
 
-- Go 1.23+
+- Go 1.26+
 - AWS credentials configured
 - Kafka cluster (optional)
 - etcd cluster (optional, for leader election)
