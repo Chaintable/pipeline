@@ -776,7 +776,7 @@ OnClose()
 
 ### Prerequisites
 
-- Go 1.23+
+- Go 1.26+
 - AWS credentials with S3 access
 - Kafka cluster (optional)
 - etcd cluster (optional, for leader election)
