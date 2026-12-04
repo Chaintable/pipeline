@@ -30,5 +30,7 @@ jobs:
       - name: Run govulncheck
         uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
         with:
-          go-version-input: "1.25"
+          # The action installs govulncheck@latest with GOTOOLCHAIN=local, and recent
+          # x/vuln releases need a newer Go than this module's minimum (v1.10.0: go >= 1.26).
+          go-version-input: "stable"
           go-package: ./...
