@@ -352,6 +352,7 @@ go get github.com/aws/aws-sdk-go-v2@latest
 go get github.com/aws/aws-sdk-go-v2/config@latest
 go get github.com/aws/aws-sdk-go-v2/credentials@latest
 go get github.com/aws/aws-sdk-go-v2/service/s3@latest
+go get github.com/aws/smithy-go
 go get github.com/klauspost/compress
 go get go.etcd.io/etcd/client/v3
 go get github.com/segmentio/kafka-go

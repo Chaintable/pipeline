@@ -100,8 +100,7 @@ tracer.SetupLeaderElection(etcdEndpoints, electionKey, nodeID, version, isBackup
 // Create tracer and register hooks
 pipelineTracer, _ := tracer.NewPipelineTracer(configJSON)
 
-// Register with execution client
-vm.SetTracer(pipelineTracer.Hooks())
+// Register its methods (OnBlockStart, OnTxStart, OnCommit, ...) as hooks with the execution client
 ```
 
 **EVM Hooks Used:**
@@ -152,16 +151,17 @@ type DebankOutPut struct {
 
 **Integration:**
 ```go
-// Register RPC method in your execution client
-func (api *DebugAPI) TraceDebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*DebankOutPut, error) {
+// Register RPC method in your execution client, under the "trace" namespace
+func (api *DebankAPI) DebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*DebankOutPut, error) {
     // Create RPC tracer
-    rpcTracer := tracer.NewRPCTracer(configJSON)
+    rpcTracer := &tracer.RPCTracer{}
+    rpcTracer.OnBlockStart(block)
 
     // Replay block with tracer
     // ...
 
     // Get output
-    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes)
+    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes), nil
 }
 ```
 

@@ -187,7 +187,9 @@ if hooks.OnTxEnd != nil {
 // After
 if hooks.OnTxEnd != nil {
     defer func() {
-        receipt.SetEffectiveGasPrice(tx, evm.Context.BaseFee)
+        if err == nil && receipt != nil {
+            receipt.SetEffectiveGasPrice(tx, evm.Context.BaseFee)
+        }
         hooks.OnTxEnd(receipt, err)
     }()
 }
@@ -295,8 +297,12 @@ func (bc *BlockChain) GetHeaderByHash2(blockHash common.Hash) *types.Header {
     if header == nil {
         if tracer.NodeXPusher != nil {
             header := &types.Header{}
-            err := util.DownloadFileFromS3Json(tracer.NodeXPusher.Uploader, tracer.NodeXPusher.Bucket,
-                fmt.Sprintf("%s/%s/block", tracer.BizChainID, blockHash.String()), header)
+            // Same key format as processor.SerializeHeader
+            key := fmt.Sprintf("%s/%s/block", tracer.BizChainID, blockHash.String())
+            if tracer.Version != "" {
+                key = fmt.Sprintf("%s/%s/%s/block", tracer.BizChainID, tracer.Version, blockHash.String())
+            }
+            err := util.DownloadFileFromS3Json(tracer.NodeXPusher.Uploader, tracer.NodeXPusher.Bucket, key, header)
             if err != nil {
                 return nil
             }
@@ -439,11 +445,10 @@ go get github.com/Chaintable/pipeline@latest
 
 When adapting non-standard Ethereum chains (e.g., Scroll, XDC, Arbitrum Nitro, L2geth), keep the following in mind:
 
-1. **chainVariant configuration**: Set the `chainVariant` field in the tracer config JSON
-2. **StateDB structural differences**: Different chains may have different StateDB internals; the location and parameters of `commitAndFlush` may need adjustment
-3. **Receipt fields**: Some chains may have additional receipt fields
-4. **BlockChain methods**: Method signatures for `ProcessBlock`, `writeBlockAndSetHead`, and `SetCanonical` may differ
-5. **Genesis handling**: Different chains may have different genesis formats; the genesis handling logic in the RPC Tracer needs to be adapted accordingly
+1. **StateDB structural differences**: Different chains may have different StateDB internals; the location and parameters of `commitAndFlush` may need adjustment
+2. **Receipt fields**: Some chains may have additional receipt fields
+3. **BlockChain methods**: Method signatures for `ProcessBlock`, `writeBlockAndSetHead`, and `SetCanonical` may differ
+4. **Genesis handling**: Different chains may have different genesis formats; the genesis handling logic in the RPC Tracer needs to be adapted accordingly
 
 ---
 

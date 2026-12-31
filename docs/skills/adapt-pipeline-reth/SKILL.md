@@ -52,11 +52,12 @@ Read `docs/skills/adapt-pipeline-reth/references/adaptation-guide-reth.md` — S
 1. **Create `$ARGUMENTS/crates/rpc/rpc-eth-types/src/debank.rs`** with:
 
    **RLP-serialized types** (for state diff, matching Go's RLP encoding):
-   - `BlockStorageDiff` — contains new_accounts, new_codes, account_storage_diffs
-   - `NewAccount` — address_hash, account (slim RLP)
+   (RLP encodes fields by position, so keep the order below)
+   - `BlockStorageDiff` — hash (state root), parent_hash (parent state root), new_accounts, deleted_accounts, storage_diff, new_codes
+   - `NewAccount` — address hash, balance, nonce, code_hash
    - `NewCode` — code_hash, code bytes
-   - `AccountStorageDiff` — address_hash, storage pairs
-   - `IndexValuePair` — index hash, value bytes
+   - `AccountStorageDiff` — address hash, index/value pairs
+   - `IndexValuePair` — index hash, value (U256)
 
    **JSON-serialized types** (for block file output):
    - `DebankBlock` — block metadata (number, hash, timestamp, etc.)

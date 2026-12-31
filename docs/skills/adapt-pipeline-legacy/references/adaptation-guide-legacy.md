@@ -117,6 +117,7 @@ go get github.com/aws/aws-sdk-go-v2@latest
 go get github.com/aws/aws-sdk-go-v2/config@latest
 go get github.com/aws/aws-sdk-go-v2/credentials@latest
 go get github.com/aws/aws-sdk-go-v2/service/s3@latest
+go get github.com/aws/smithy-go
 go get github.com/klauspost/compress
 go get go.etcd.io/etcd/client/v3
 go get github.com/segmentio/kafka-go
@@ -150,6 +151,20 @@ type StateDB interface {
     Exist(common.Address) bool
     GetRefund() uint64
 }
+
+// OpContext provides the context at which the opcode is being executed.
+type OpContext interface {
+    MemoryData() []byte
+    StackData() []uint256.Int
+    Caller() common.Address
+    Address() common.Address
+    CallValue() *uint256.Int
+    CallInput() []byte
+    ContractCode() []byte
+}
+
+// BalanceChangeReason is the reason for a balance change.
+type BalanceChangeReason byte
 
 // VMContext provides the context for the EVM execution.
 type VMContext struct {
@@ -211,7 +226,7 @@ The `PipelineTracer` must implement `vm.EVMLogger`. The key mapping between lega
 | `CaptureTxStart` | (unused) | Not needed |
 | `CaptureTxEnd` | (unused) | Not needed |
 
-The `PipelineTracer` also provides a `BuildHooks` function to create a `tracing.Hooks` struct for hooks that are NOT part of `EVMLogger`:
+Add a `BuildHooks` function to the embedded `PipelineTracer` to create a `tracing.Hooks` struct for hooks that are NOT part of `EVMLogger`:
 
 ```go
 func BuildHooks(t *PipelineTracer) *tracing.Hooks {
@@ -344,9 +359,11 @@ func (p *StateProcessor) Process(block *types.Block, statedb *state.StateDB, cfg
 
         // Manually dispatch OnTxEnd with effective gas price
         if pipelineTracer != nil {
-            receipt.SetEffectiveGasPrice(tx, vmenv.Context.BaseFee)
+            if err == nil && receipt != nil {
+                receipt.SetEffectiveGasPrice(tx, vmenv.Context.BaseFee)
+            }
             // For L2 chains (e.g., Optimism): include L1 fee in effective gas price
-            if vmenv.Context.L1CostFunc != nil && !tx.IsDepositTx() && receipt.GasUsed > 0 {
+            if err == nil && receipt != nil && vmenv.Context.L1CostFunc != nil && !tx.IsDepositTx() && receipt.GasUsed > 0 {
                 l1Fee := vmenv.Context.L1CostFunc(tx.RollupCostData(), vmenv.Context.Time)
                 if l1Fee != nil && l1Fee.Cmp(common.Big0) > 0 {
                     gasUsed := new(big.Int).SetUint64(receipt.GasUsed)

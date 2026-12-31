@@ -95,13 +95,14 @@ tracer.InitPipeline(region, nodeXBucket, chainTableBucket, brokers, topic, bizCh
 tracer.SetupLeaderElection(etcdEndpoints, electionKey, nodeID, version, isBackup, gracePeriod, writerConfig)
 
 // 创建追踪器并注册到 EVM
-pipelineTracer := tracer.NewPipelineTracer(configJSON)
+pipelineTracer, err := tracer.NewPipelineTracer(configJSON)
 ```
 
 **模式 2：RPC Tracer**
 ```go
 // 实现 trace_debankBlock RPC 方法
-rpcTracer := tracer.NewRPCTracer(configJSON)
+rpcTracer := &tracer.RPCTracer{}
+rpcTracer.OnBlockStart(block)
 // 重放区块后获取输出
 output := rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes)
 ```
@@ -112,7 +113,7 @@ output := rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, c
 
 ## 关键依赖
 
-- go-ethereum (v1.15.11) - 以太坊核心数据结构
+- go-ethereum (v1.17.0) - 以太坊核心数据结构
 - etcd client (v3.5.10) - 领导者选举
 - AWS SDK v2 - S3 操作
 - kafka-go - Kafka 发布
