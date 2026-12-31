@@ -87,7 +87,7 @@ tracer.SetupLeaderElection(
 )
 
 // 创建追踪器并注册到 EVM
-pipelineTracer := tracer.NewPipelineTracer(configJSON)
+pipelineTracer, err := tracer.NewPipelineTracer(configJSON)
 // 注册钩子：OnBlockStart, OnTxStart, OnCommit 等
 ```
 
@@ -98,16 +98,17 @@ pipelineTracer := tracer.NewPipelineTracer(configJSON)
 ```go
 import "github.com/Chaintable/pipeline/tracer"
 
-// 实现 RPC 方法
-func (api *DebugAPI) TraceDebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*types.DebankOutPut, error) {
+// 实现 RPC 方法，注册在 "trace" 命名空间下
+func (api *DebankAPI) DebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*types.DebankOutPut, error) {
     // 创建 RPC 追踪器
-    rpcTracer := tracer.NewRPCTracer(configJSON)
+    rpcTracer := &tracer.RPCTracer{}
+    rpcTracer.OnBlockStart(block)
 
     // 使用追踪器钩子重放区块
     // ...
 
     // 获取完整输出
-    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes)
+    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes), nil
 }
 
 // DebankOutPut 包含：
@@ -263,7 +264,7 @@ CallTracer + PrestateTracer（追踪、事件、状态差异）
 
 ## 依赖
 
-- [go-ethereum](https://github.com/ethereum/go-ethereum) v1.15.11 - 以太坊核心数据结构
+- [go-ethereum](https://github.com/ethereum/go-ethereum) v1.17.0 - 以太坊核心数据结构
 - [etcd client](https://github.com/etcd-io/etcd) v3.5.10 - 领导者选举
 - [AWS SDK v2](https://github.com/aws/aws-sdk-go-v2) - S3 操作
 - [kafka-go](https://github.com/segmentio/kafka-go) - Kafka 发布

@@ -15,7 +15,6 @@ This document describes the architecture of the Pipeline system, a blockchain da
   - [Util Module](#util-module)
   - [Metrics Module](#metrics-module)
 - [Data Flow](#data-flow)
-- [Data Structures](#data-structures)
 - [Storage Strategy](#storage-strategy)
 - [Leader Election](#leader-election)
 - [API Reference](#api-reference)
@@ -197,7 +196,7 @@ type callFrame struct {
 
 #### PrestateTracer
 
-Captures state changes during transaction execution:
+Captures state changes during transaction execution. Used only when `enable_prestate_tracer` is `true`; by default the state diff comes from `OnCommit`:
 
 ```go
 type prestateTracer struct {
@@ -246,7 +245,7 @@ type PushProcessor struct {
 
 - **Concurrent upload**: Uses WaitGroup for parallel S3 uploads
 - **Local caching**: Optional disk cache for reliability
-- **Retry logic**: Handles S3 500 errors with backoff
+- **Retry logic**: Failed S3 uploads are retried every second until they succeed or the node shuts down
 - **Leader-only Kafka**: Only leader publishes to Kafka
 
 #### Serializer
@@ -505,9 +504,10 @@ Observability metrics using go-ethereum metrics package.
 
 ```go
 // Gauges (current values)
-LatestBlockNumber         // Latest processed block
-LatestBlockTime           // Latest block timestamp
-LatestUploadedBlockNumber // Latest uploaded block
+LatestBlockNumber         // Latest block published to Kafka (leader only)
+LatestBlockTime           // Timestamp of the latest published block
+LatestUploadedBlockNumber // Latest uploaded block; with s3_temp_dir, latest block in the local upload queue
+NodeInfo                  // Chain ID and role labels
 
 // Timers (performance distribution)
 BlockProcessTimer         // Total block processing time
@@ -517,6 +517,10 @@ StateDiffUploadTimer      // State diff upload time
 BlockFileUploadTimer      // Block file upload time
 BlockFileValidationTimer  // Validation upload time
 BlockPushTimer            // Kafka push time
+KafkaWriteTimer(topic)    // Kafka write time per topic
+
+// Counters (cumulative)
+S3UploadRetryCounter      // S3 upload retries
 ```
 
 ---
@@ -747,7 +751,12 @@ tracer, err := tracer.NewPipelineTracer(configJSON json.RawMessage)
 
 // Config JSON structure:
 {
-    "chainVariant": "ethereum"  // or "scroll", "xdc", "nitro", "l2geth"
+    "region": "us-east-1",
+    "node_x_bucket": "...",
+    "chain_table_bucket": "...",
+    "brokers": ["..."],
+    "topic": "...",
+    "is_backup": false
 }
 ```
 
@@ -764,7 +773,7 @@ OnEnter(depth int, typ byte, from, to common.Address, input []byte, gas uint64, 
 OnExit(depth int, output []byte, gasUsed uint64, err error, reverted bool)
 OnOpcode(pc uint64, op byte, gas, cost uint64, scope tracing.OpContext, ...)
 OnLog(log *types.Log)
-OnBalanceChange(addr common.Address, prev, new *uint256.Int, reason tracing.BalanceChangeReason)
+OnBalanceChange(addr common.Address, prev, new *big.Int, reason tracing.BalanceChangeReason)
 OnCommit(originRoot, root common.Hash, destructs, accounts, storages, codes...)
 OnGenesisBlock(block *types.Block, alloc types.GenesisAlloc)
 OnClose()

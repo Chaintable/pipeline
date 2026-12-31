@@ -87,7 +87,7 @@ type Block struct {
 | ID | string | `id` | Block hash (hex string with 0x prefix) |
 | Height | *big.Int | `height` | Block number |
 | ParentID | string | `parent_id` | Parent block hash |
-| BaseFeePerGas | *big.Int | `base_fee_per_gas` | EIP-1559 base fee (nil for pre-London blocks) |
+| BaseFeePerGas | *big.Int | `base_fee_per_gas` | EIP-1559 base fee (0 for pre-London blocks) |
 | Miner | string | `miner` | Block producer address (lowercase) |
 | GasLimit | *big.Int | `gas_limit` | Maximum gas allowed in block |
 | GasUsed | *big.Int | `gas_used` | Actual gas consumed |
@@ -212,8 +212,8 @@ type Transaction struct {
 | GasPrice | *big.Int | `gas_price` | Effective gas price (from receipt) |
 | GasUsed | *big.Int | `gas_used` | Actual gas consumed |
 | Status | bool | `status` | Execution status (true=success, false=revert) |
-| GasFeeCap | *big.Int | `max_fee_per_gas` | EIP-1559 max fee per gas |
-| GasTipCap | *big.Int | `max_priority_fee_per_gas` | EIP-1559 max priority fee |
+| GasFeeCap | *big.Int | `max_fee_per_gas` | EIP-1559 max fee per gas (0 for legacy and access-list transactions) |
+| GasTipCap | *big.Int | `max_priority_fee_per_gas` | EIP-1559 max priority fee (0 for legacy and access-list transactions) |
 | Input | hexutil.Bytes | `input` | Transaction input data |
 | Nonce | *big.Int | `nonce` | Transaction nonce |
 | TransactionIndex | int64 | `idx` | Position in block |
@@ -324,7 +324,7 @@ Only populated when `CallCreateType` is `call`. For `create`, `suicide` and `emp
 **Example:**
 ```json
 {
-  "id": "0xdef456...",
+  "id": "def456...",
   "from_addr": "0x1234...5678",
   "gas_limit": 100000,
   "input": "0xa9059cbb...",
@@ -373,7 +373,7 @@ type Event struct {
 | ID | string | `id` | Event ID (see [ID Generation](#id-generation)) |
 | Address | string | `contract_id` | Contract that emitted the event |
 | Selector | string | `selector` | Event signature (topic[0]) |
-| Topics | []string | `topics` | Indexed parameters (including selector) |
+| Topics | []string | `topics` | Indexed parameters (topic[1:], excluding selector) |
 | Data | hexutil.Bytes | `data` | Non-indexed parameters |
 | ParentTraceID | string | `parent_trace_id` | Trace that emitted this event |
 | Position | int64 | `pos_in_parent_trace` | Position within parent trace |
@@ -386,16 +386,15 @@ type Event struct {
 **Example:**
 ```json
 {
-  "id": "0x789abc...",
+  "id": "789abc...",
   "contract_id": "0xtoken...addr",
   "selector": "0xddf252ad...",
   "topics": [
-    "0xddf252ad...",
     "0x000...sender",
     "0x000...receiver"
   ],
   "data": "0x000...amount",
-  "parent_trace_id": "0xdef456...",
+  "parent_trace_id": "def456...",
   "pos_in_parent_trace": 0,
   "idx": 5
 }
@@ -457,9 +456,9 @@ type NewAccount struct {
 | Field | Type | Description |
 |-------|------|-------------|
 | Address | common.Hash | Account address (as 32-byte hash) |
-| Balance | *uint256.Int | New balance (nil if unchanged) |
-| Nonce | uint64 | New nonce (0 if unchanged) |
-| CodeHash | common.Hash | Code hash (empty if unchanged) |
+| Balance | *uint256.Int | Balance after the block |
+| Nonce | uint64 | Nonce after the block |
+| CodeHash | common.Hash | Code hash after the block |
 
 **Note:** Address is stored as `keccak256(address)` for consistent 32-byte representation.
 
@@ -524,7 +523,7 @@ type IndexValuePair struct {
 | Field | Type | Description |
 |-------|------|-------------|
 | Index | common.Hash | Storage slot key (`keccak256(slot)`) |
-| Value | *uint256.Int | New value |
+| Value | *uint256.Int | New value (0 if the slot was cleared) |
 
 ---
 
@@ -645,7 +644,7 @@ type DebankOutPut struct {
 |-------|------|----------|-------------|
 | BlockFile | *BlockFile | `block_file` | Complete block data |
 | Header | *Header | `header` | Full block header |
-| StateDiff | hexutil.Bytes | `state_diff` | RLP-encoded BlockStorageDiff |
+| StateDiff | hexutil.Bytes | `state_diff` | RLP-encoded BlockStorageDiff; empty if the state root is unchanged |
 | ValidationHash | int64 | `validation_hash` | Validation checksum |
 
 ---
@@ -747,7 +746,7 @@ TraceID = MD5(TxID + ParentTraceID + PosInParentTrace)
 ```
 
 - For root trace: `ParentTraceID = ""`
-- `PosInParentTrace` is the position within the parent call's child calls
+- `PosInParentTrace` is the position among the parent call's child calls and events
 
 ### Event ID
 

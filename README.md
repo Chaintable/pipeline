@@ -87,7 +87,7 @@ tracer.SetupLeaderElection(
 )
 
 // Create tracer and register with EVM
-pipelineTracer := tracer.NewPipelineTracer(configJSON)
+pipelineTracer, err := tracer.NewPipelineTracer(configJSON)
 // Register hooks: OnBlockStart, OnTxStart, OnCommit, etc.
 ```
 
@@ -98,16 +98,17 @@ Implements `trace_debankBlock` RPC method, returns `DebankOutPut` containing Blo
 ```go
 import "github.com/Chaintable/pipeline/tracer"
 
-// Implement RPC method
-func (api *DebugAPI) TraceDebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*types.DebankOutPut, error) {
+// Implement RPC method, registered under the "trace" namespace
+func (api *DebankAPI) DebankBlock(ctx context.Context, blockNrOrHash rpc.BlockNumberOrHash) (*types.DebankOutPut, error) {
     // Create RPC tracer
-    rpcTracer := tracer.NewRPCTracer(configJSON)
+    rpcTracer := &tracer.RPCTracer{}
+    rpcTracer.OnBlockStart(block)
 
     // Replay block with tracer hooks
     // ...
 
     // Get complete output
-    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes)
+    return rpcTracer.GetOutPut(originRoot, root, destructs, accounts, storages, codes), nil
 }
 
 // DebankOutPut contains:
@@ -263,7 +264,7 @@ If a phase fails verification, AI will analyze the errors and fix them before mo
 
 ## Dependencies
 
-- [go-ethereum](https://github.com/ethereum/go-ethereum) v1.15.11 - Ethereum core types
+- [go-ethereum](https://github.com/ethereum/go-ethereum) v1.17.0 - Ethereum core types
 - [etcd client](https://github.com/etcd-io/etcd) v3.5.10 - Leader election
 - [AWS SDK v2](https://github.com/aws/aws-sdk-go-v2) - S3 operations
 - [kafka-go](https://github.com/segmentio/kafka-go) - Kafka publishing
